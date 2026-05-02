@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "K4rohtCpnPNiTNxhjz3P6"
+uri = "file://bdx-hosting-railway.zip"
+type = "unspecified"
+title = "BDX Hosting Server — Railway Deploy Package"
