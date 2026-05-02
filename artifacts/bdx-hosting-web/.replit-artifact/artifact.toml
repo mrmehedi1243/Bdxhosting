@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "BDX Hosting Server"
+version = "1.0.0"
+id = "artifacts/bdx-hosting-web"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21204
+
+[services.development]
+run = "pnpm --filter @workspace/bdx-hosting-web run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bdx-hosting-web", "run", "build" ]
+publicDir = "artifacts/bdx-hosting-web/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21204"
+BASE_PATH = "/"

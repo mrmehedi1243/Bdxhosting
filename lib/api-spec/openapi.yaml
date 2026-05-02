@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BDX Hosting Server API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: servers
+    description: User server management
+  - name: admin
+    description: Admin operations
+  - name: packages
+    description: Hosting packages
+  - name: stats
+    description: Dashboard stats
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,419 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email or username already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /servers:
+    get:
+      operationId: getServers
+      tags: [servers]
+      summary: List user's servers
+      responses:
+        "200":
+          description: Servers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Server"
+    post:
+      operationId: createServer
+      tags: [servers]
+      summary: Create a new server
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateServerBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Server"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /servers/{id}:
+    get:
+      operationId: getServer
+      tags: [servers]
+      summary: Get server detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Server detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteServer
+      tags: [servers]
+      summary: Delete a server
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /servers/{id}/setmain:
+    post:
+      operationId: setMainFile
+      tags: [servers]
+      summary: Set the main file and run command
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetMainFileBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Server"
+
+  /servers/{id}/run:
+    post:
+      operationId: runCommand
+      tags: [servers]
+      summary: Run a shell command in the server directory
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunCommandBody"
+      responses:
+        "200":
+          description: Command output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+
+  /servers/{id}/install:
+    post:
+      operationId: installPackages
+      tags: [servers]
+      summary: Install pip packages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InstallPackagesBody"
+      responses:
+        "200":
+          description: Install output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogEntry"
+
+  /servers/{id}/files:
+    get:
+      operationId: getServerFiles
+      tags: [servers]
+      summary: List files in a server
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: File list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ServerFile"
+
+  /servers/{id}/logs:
+    get:
+      operationId: getServerLogs
+      tags: [servers]
+      summary: Get recent command logs for a server
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LogEntry"
+
+  /packages:
+    get:
+      operationId: getPackages
+      tags: [packages]
+      summary: List hosting packages
+      responses:
+        "200":
+          description: Packages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HostingPackage"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [stats]
+      summary: Dashboard stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stats"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: List all users (admin)
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+
+  /admin/users/{id}/package:
+    patch:
+      operationId: adminSetPackage
+      tags: [admin]
+      summary: Set user package (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminSetPackageBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+
+  /admin/users/{id}:
+    delete:
+      operationId: adminDeleteUser
+      tags: [admin]
+      summary: Delete user (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/servers:
+    get:
+      operationId: adminGetServers
+      tags: [admin]
+      summary: List all servers (admin)
+      responses:
+        "200":
+          description: Servers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminServer"
+
+  /admin/servers/{id}:
+    patch:
+      operationId: adminUpdateServer
+      tags: [admin]
+      summary: Update server status and domain (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateServerBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminServer"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +452,254 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    RegisterBody:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+      required: [username, email, password]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required: [email, password]
+
+    AuthUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        packageId:
+          type: integer
+          nullable: true
+        apiKey:
+          type: string
+        createdAt:
+          type: string
+      required: [id, username, email, role, apiKey, createdAt]
+
+    Server:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        serverName:
+          type: string
+        domain:
+          type: string
+          nullable: true
+        mainFile:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [pending, running, stopped]
+        runCommand:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+      required: [id, userId, serverName, status, createdAt]
+
+    ServerDetail:
+      allOf:
+        - $ref: "#/components/schemas/Server"
+        - type: object
+          properties:
+            files:
+              type: array
+              items:
+                $ref: "#/components/schemas/ServerFile"
+            logs:
+              type: array
+              items:
+                $ref: "#/components/schemas/LogEntry"
+          required: [files, logs]
+
+    ServerFile:
+      type: object
+      properties:
+        id:
+          type: integer
+        filename:
+          type: string
+        filetype:
+          type: string
+          nullable: true
+        uploadedAt:
+          type: string
+      required: [id, filename, uploadedAt]
+
+    LogEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        output:
+          type: string
+        createdAt:
+          type: string
+      required: [id, action, output, createdAt]
+
+    CreateServerBody:
+      type: object
+      properties:
+        serverName:
+          type: string
+      required: [serverName]
+
+    SetMainFileBody:
+      type: object
+      properties:
+        mainFile:
+          type: string
+        runCommand:
+          type: string
+          nullable: true
+      required: [mainFile]
+
+    RunCommandBody:
+      type: object
+      properties:
+        command:
+          type: string
+      required: [command]
+
+    InstallPackagesBody:
+      type: object
+      properties:
+        packages:
+          type: string
+      required: [packages]
+
+    HostingPackage:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: string
+        storage:
+          type: string
+        bandwidth:
+          type: string
+        ram:
+          type: string
+        features:
+          type: array
+          items:
+            type: string
+      required: [id, name, price, storage, bandwidth, ram, features]
+
+    Stats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalServers:
+          type: integer
+        runningServers:
+          type: integer
+        pendingServers:
+          type: integer
+      required: [totalUsers, totalServers, runningServers, pendingServers]
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+        packageId:
+          type: integer
+          nullable: true
+        apiKey:
+          type: string
+        serverCount:
+          type: integer
+        createdAt:
+          type: string
+      required: [id, username, email, role, apiKey, serverCount, createdAt]
+
+    AdminServer:
+      type: object
+      properties:
+        id:
+          type: integer
+        serverName:
+          type: string
+        status:
+          type: string
+        domain:
+          type: string
+          nullable: true
+        mainFile:
+          type: string
+          nullable: true
+        username:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+      required: [id, serverName, status, username, email, createdAt]
+
+    AdminSetPackageBody:
+      type: object
+      properties:
+        packageId:
+          type: integer
+          nullable: true
+      required: [packageId]
+
+    AdminUpdateServerBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, running, stopped]
+        domain:
+          type: string
+          nullable: true
+      required: [status]
